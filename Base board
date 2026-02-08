@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import "@openzeppelin/contracts/access/Ownable.sol";
+
+/**
+ * @title TheFirstBoard
+ * @dev A decentralized bulletin board for the Base network.
+ */
+contract BaseBoard is Ownable {
+    struct Post {
+        address author;
+        string content;
+        uint256 timestamp;
+    }
+
+    // List of all posts on the board
+    Post[] public posts;
+
+    // Optional: Charge a tiny "Board Fee" to prevent spam
+    uint256 public postFee = 0.0001 ether; // ~$0.25 on Base
+
+    event NewPost(address indexed author, string content, uint256 timestamp);
+
+    constructor() Ownable(msg.sender) {}
+
+    /**
+     * @notice Post a message to the Board.
+     * @param _content The message string (max 280 chars).
+     */
+    function postMessage(string memory _content) external payable {
+        require(msg.value >= postFee, "Please pay the minimum board fee");
+        require(bytes(_content).length > 0, "Post cannot be empty");
+        require(bytes(_content).length <= 280, "Post exceeds 280 characters");
+
+        posts.push(Post({
+            author: msg.sender,
+            content: _content,
+            timestamp: block.timestamp
+        }));
+
+        emit NewPost(msg.sender, _content, block.timestamp);
+    }
+
+    // Allow owner to withdraw the collected board fees
+    function withdraw() external onlyOwner {
+        payable(owner()).transfer(address(this).balance);
+    }
+
+    // Helper to get total post count
+    function getTotalPosts() public view returns (uint256) {
+        return posts.length;
+    }
+}
